@@ -8,14 +8,37 @@ The main difference is that LaTeX and SIL are optimised for directly marking up 
 Character Set
 -------------
 
-AML claims exclusive use of the `#` character.
-It also claims use of the `\` character when prefixing ASCII alphanumerics or whitespace, but not when prefixing symbols.
-To suppress interpretation of these characters, they SHOULD be escaped by a prefixed `\`.
+AML claims use of the `#` character in all contexts.
 
-AML also interprets square brackets and braces `[ ] { }` when directly prefixed by a macro name.
-If they are not prefixed by a macro name and either appear in correctly-nested pairs, or if nesting correction is used (see below), then they are not interpreted.
+It also claims use of the `\` character when prefixing ASCII alphanumerics or opening brackets.
+In addition, `\` is used to suppress AML interpretation of `#`, `\`, whitespace and newlines.
+Other uses of `\` pass through to the rendered ASON.
 
-Square brackets and braces are collectively referred to as "brackets" herein.
+Square brackets and braces `[ ] { }` are collectively referred to as "brackets" herein.
+Parentheses `( )` are NOT considered "brackets" in AML.
+AML interprets opening brackets if directly prefixed by a macro introducer, and there exists a correctly-nested closing bracket.
+If they are not prefixed by a macro name and either a) they appear in correctly-nested pairs, or b) nesting correction is used (see below), then they are not interpreted.
+
+Prefixing brackets with `\` does NOT escape them; this is interpreted as an anonymous macro introducer (see below).
+
+### Whitespace
+
+The presence of whitespace is considered meaningful in AML.
+To force whitespace to be ignored by the AML parser, it should be prefixed by `\`.
+All contiguous whitespace up to the next non-whitespace character is ignored.
+
+Trailing whitespace at the end of a line is automatically ignored and trimmed from the rendered ASON.
+Other whitespace is not trimmed, even if it is ignored.
+
+### Newlines
+
+Newlines are considered meaningful in AML.
+To force a newline to be ignored by the AML parser AND trimmed from the rendered ASON, it should be prefixed by `\`.
+Any whitespace between the `\` and the end of the line is also trimmed, but any whitespace before the `\` is preserved.
+
+The newline character is always bare [LF], regardless of platform.
+[CR] is treated as any other whitespace.
+
 
 Macros
 ------
@@ -58,33 +81,33 @@ stext2
 ```
 
 `\begin` and `\part` MUST be the last text on a line.
-Newline characters immediately following a `\begin` or `\part` macro are considered part of the macro and removed.
-The newline after the `\begin` macro is therefore not included in the stext, but the newlines before the `\end` and `\part` macros are.
+Newlines immediately following a `\begin` or `\part` macro are considered part of the macro and removed.
+The newlines after the `\begin` and `\part` macros are therefore not included in the stext, but the newlines before the `\end` and `\part` macros are.
 
 `\part` and `\end` MUST be the first text on a line, apart from whitespace indentation.
-Newline characters immediately preceding a `\part` or `\end` macro are NOT removed by default.
-To suppress the newline before an `\end` or `\part`, append a `-` character to form `\end-` or `\part-`.
+Newlines immediately preceding a `\part` or `\end` macro are NOT removed by default.
+To suppress the newline before an `\end` or `\part`, prefix it by `\`.
 
 ```
 \begin{name}
-stext1
-\part-{name}
-stext2
-\end-{name}
+stext1\
+\part{name}
+stext2\
+\end{name}
 ```
 
 The name given to `\end` or `\part` MUST match the one given to the corresponding `\begin`.
 If any htext records other than `-` are given to `\end` or `\part` they MUST have also been given to `\begin`.
 One or more `\end` or `\part` htext records MAY be omitted.
 
-If a `\begin` macro is on a line by itself (before newline suppression, see below), and is indented by leading whitespace, all matching leading whitespace is removed from the following lines up to and including the corresponding `\end`.
+If a `\begin` macro is on a line by itself (before newline suppression), and is indented by leading whitespace, all matching leading whitespace is removed from the following lines up to and including the corresponding `\end`.
 Leading whitespace MUST match, including any whitespace before `\part` and `\end`.
 To include leading whitespace where this is meaningful (such as block quotations) append a `=` character to form `\begin=`.
 
 ```
     \begin={name}
-    stext with leading indentation and no trailing newline
-    \end-{name}
+    stext with leading indentation and no trailing newline\
+    \end{name}
 ```
 
 ### Elements
@@ -97,6 +120,13 @@ An element can be represented by a macro with no stext.
 
 This is typically used for characters outside the ASCII range, or for additional markup.
 Elements may be parameterised.
+
+An element with no htext or stext must be followed by whitespace or a symbol other than `[` or `{`.
+If neither are desired in the rendered ASON, backslash-escaped whitespace SHOULD be used.
+
+```
+text\element\ text
+```
 
 ### Nesting Correction
 
@@ -180,14 +210,13 @@ All other uses of AML special characters are ignored.
 
 ### Excisions
 
-Leading whitespace and trailing newlines are preserved using excisions.
+Leading whitespace at the start of fields and trailing newlines at the end are preserved using excisions.
 This permits mostly-lossless roundtripping.
 
 Leading indentation is preserved by inserting it in the following field as a leading excision, delimited by [CAN].
 Trailing newlines (but not other trailing whitespace) are preserved as trailing excisions, delimited by [EM].
 
-The newline character is always bare [LF], regardless of platform.
-[CR] is treated as any other whitespace, and trimmed from the end of a line.
+((TBC: what about multiline fields?))
 
 ### Comments
 
